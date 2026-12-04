@@ -1,112 +1,171 @@
-let productos = JSON.parse(localStorage.getItem('inventario')) || [];
-let editando = -1;
+let productos = [];
+let idEditando = null;
 
-const form = document.getElementById('form');
-const tabla = document.getElementById('tabla');
-const buscar = document.getElementById('buscar');
-const filtro = document.getElementById('filtro');
-const totalSpan = document.getElementById('total');
-const alerta = document.getElementById('alerta');
-const btnGuardar = document.getElementById('btnGuardar');
-
-function guardar() {
-  localStorage.setItem('inventario', JSON.stringify(productos));
+try {
+  const textoGuardado = localStorage.getItem("productos");
+  const datos = JSON.parse(textoGuardado || "[]");
+  if (Array.isArray(datos)) {
+    productos = datos;
+  }
+} catch (error) {
+  console.error("No fue posible leer los datos", error);
 }
 
-function actualizarSelect() {
-  const actual = filtro.value;
-  const categorias = [];
+const formulario = document.querySelector("#formulario");
+const inputNombre = document.querySelector("#nombre");
+const inputPrecio = document.querySelector("#precio");
+const inputCantidad = document.querySelector("#cantidad");
+const selectCategoria = document.querySelector("#categoria");
+const inputBuscar = document.querySelector("#buscar");
+const selectFiltroCategoria = document.querySelector("#filtroCategoria");
+const tabla = document.querySelector("#tablaProductos");
+const spanValorTotal = document.querySelector("#valorTotal");
+const spanStockBajo = document.querySelector("#stockBajo");
 
-  for (let i = 0; i < productos.length; i++) {
-    if (!categorias.includes(productos[i].categoria)) {
-      categorias.push(productos[i].categoria);
-    }
-  }
-
-  filtro.innerHTML = '<option value="">Todas las categorías</option>';
-  for (let i = 0; i < categorias.length; i++) {
-    filtro.innerHTML += `<option value="${categorias[i]}">${categorias[i]}</option>`;
-  }
-  filtro.value = actual;
+function guardarEnLocalStorage() {
+  localStorage.setItem("productos", JSON.stringify(productos));
 }
 
-function renderizar() {
-  tabla.innerHTML = '';
-  let sumaTotal = 0;
-  let hayStockBajo = false;
+function calcularIndicadores() {
+  const valorTotal = productos.reduce((total, producto) => {
+    return total + producto.precio * producto.cantidad;
+  }, 0);
 
-  for (let i = 0; i < productos.length; i++) {
-    const p = productos[i];
-    sumaTotal += p.precio * p.cantidad;
-    if (p.cantidad < 5) {
-      hayStockBajo = true;
-    }
+  const stockBajo = productos.filter(
+    producto => producto.cantidad <= 5
+  ).length;
 
-    const coincideNombre = p.nombre.toLowerCase().includes(buscar.value.toLowerCase());
-    const coincideCat = filtro.value === '' || p.categoria === filtro.value;
-
-    if (coincideNombre && coincideCat) {
-      const claseFila = p.cantidad < 5 ? 'class="stock-bajo"' : '';
-      tabla.innerHTML += `
-        <tr ${claseFila}>
-          <td>${p.nombre}</td>
-          <td>$${p.precio.toFixed(2)}</td>
-          <td>${p.cantidad}</td>
-          <td>${p.categoria}</td>
-          <td>
-            <button class="btn-editar" onclick="editar(${i})">Editar</button>
-            <button class="btn-borrar" onclick="borrar(${i})">Eliminar</button>
-          </td>
-        </tr>
-      `;
-    }
-  }
-
-  totalSpan.textContent = sumaTotal.toFixed(2);
-  alerta.style.display = hayStockBajo ? 'inline' : 'none';
-  actualizarSelect();
+  spanValorTotal.textContent = valorTotal;
+  spanStockBajo.textContent = stockBajo;
 }
 
-form.addEventListener('submit', function(e) {
-  e.preventDefault();
+function mostrarProductos() {
+  tabla.innerHTML = "";
 
-  const item = {
-    nombre: document.getElementById('nombre').value.trim(),
-    precio: parseFloat(document.getElementById('precio').value),
-    cantidad: parseInt(document.getElementById('cantidad').value),
-    categoria: document.getElementById('categoria').value.trim()
-  };
+  const textoBusqueda = inputBuscar.value;
+  const categoria = selectFiltroCategoria.value;
 
-  if (editando === -1) {
-    productos.push(item);
+  const resultado = productos.filter(producto => {
+    const coincideNombre = producto.nombre
+      .toLowerCase()
+      .includes(textoBusqueda.toLowerCase());
+
+    const coincideCategoria =
+      categoria === "" || producto.categoria === categoria;
+
+    return coincideNombre && coincideCategoria;
+  });
+
+  resultado.forEach(producto => {
+    const fila = document.createElement("tr");
+    if (producto.cantidad <= 5) {
+      fila.classList.add("alerta");
+    }
+
+    const celdaNombre = document.createElement("td");
+    celdaNombre.textContent = producto.nombre;
+
+    const celdaPrecio = document.createElement("td");
+    celdaPrecio.textContent = producto.precio;
+
+    const celdaCantidad = document.createElement("td");
+    celdaCantidad.textContent = producto.cantidad;
+
+    const celdaCategoria = document.createElement("td");
+    celdaCategoria.textContent = producto.categoria;
+
+    const celdaAcciones = document.createElement("td");
+
+    const btnEditar = document.createElement("button");
+    btnEditar.textContent = "Editar";
+    btnEditar.addEventListener("click", () => {
+      cargarParaEditar(producto.id);
+    });
+
+    const btnEliminar = document.createElement("button");
+    btnEliminar.textContent = "Eliminar";
+    btnEliminar.addEventListener("click", () => {
+      eliminarProducto(producto.id);
+    });
+
+    celdaAcciones.appendChild(btnEditar);
+    celdaAcciones.appendChild(btnEliminar);
+
+    fila.appendChild(celdaNombre);
+    fila.appendChild(celdaPrecio);
+    fila.appendChild(celdaCantidad);
+    fila.appendChild(celdaCategoria);
+    fila.appendChild(celdaAcciones);
+
+    tabla.appendChild(fila);
+  });
+
+  calcularIndicadores();
+}
+
+function cargarParaEditar(id) {
+  const producto = productos.find(p => p.id === id);
+  if (producto) {
+    inputNombre.value = producto.nombre;
+    inputPrecio.value = producto.precio;
+    inputCantidad.value = producto.cantidad;
+    selectCategoria.value = producto.categoria;
+    idEditando = id;
+  }
+}
+
+function eliminarProducto(id) {
+  productos = productos.filter(p => p.id !== id);
+  guardarEnLocalStorage();
+  mostrarProductos();
+}
+
+formulario.addEventListener("submit", (evento) => {
+  evento.preventDefault();
+
+  const nombre = inputNombre.value.trim();
+  const precio = Number(inputPrecio.value);
+  const cantidad = Number(inputCantidad.value);
+  const categoria = selectCategoria.value;
+
+  if (!nombre || !Number.isFinite(precio) || precio <= 0 ||
+      !Number.isInteger(cantidad) || cantidad < 0 || categoria === "") {
+    alert("Revisa los datos");
+    return;
+  }
+
+  if (idEditando === null) {
+    const nuevoProducto = {
+      id: Date.now(),
+      nombre,
+      precio,
+      cantidad,
+      categoria
+    };
+    productos.push(nuevoProducto);
   } else {
-    productos[editando] = item;
-    editando = -1;
-    btnGuardar.textContent = 'Agregar';
+    const producto = productos.find(p => p.id === idEditando);
+    if (producto) {
+      producto.nombre = nombre;
+      producto.precio = precio;
+      producto.cantidad = cantidad;
+      producto.categoria = categoria;
+    }
+    idEditando = null;
   }
 
-  guardar();
-  form.reset();
-  renderizar();
+  guardarEnLocalStorage();
+  formulario.reset();
+  mostrarProductos();
 });
 
-function editar(index) {
-  const p = productos[index];
-  document.getElementById('nombre').value = p.nombre;
-  document.getElementById('precio').value = p.precio;
-  document.getElementById('cantidad').value = p.cantidad;
-  document.getElementById('categoria').value = p.categoria;
-  editando = index;
-  btnGuardar.textContent = 'Guardar';
-}
+inputBuscar.addEventListener("input", () => {
+  mostrarProductos();
+});
 
-function borrar(index) {
-  productos.splice(index, 1);
-  guardar();
-  renderizar();
-}
+selectFiltroCategoria.addEventListener("change", () => {
+  mostrarProductos();
+});
 
-buscar.addEventListener('input', renderizar);
-filtro.addEventListener('change', renderizar);
-
-renderizar();
+mostrarProductos();
+```[cite: 2]

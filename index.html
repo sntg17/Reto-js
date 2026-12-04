@@ -2,31 +2,38 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8">
-  <title>Sistema de Inventario</title>
+  <title>Sistema de inventario</title>
   <link rel="stylesheet" href="estilos.css">
+  <script src="app.js" defer></script>
 </head>
 <body>
-  <div class="caja">
-    <h2>Sistema de Inventario</h2>
+  <div class="contenedor">
+    <h1>Sistema de inventario</h1>
 
-    <form id="form">
-      <input type="text" id="nombre" placeholder="Nombre del producto" required>
-      <input type="number" id="precio" placeholder="Precio" step="0.01" min="0" required>
-      <input type="number" id="cantidad" placeholder="Cantidad" min="0" required>
-      <input type="text" id="categoria" placeholder="Categoría" required>
-      <button type="submit" id="btnGuardar">Agregar</button>
+    <form id="formulario">
+      <input id="nombre" placeholder="Producto" required>
+      <input id="precio" type="number" min="0.01" step="0.01" required>
+      <input id="cantidad" type="number" min="0" step="1" required>
+      <select id="categoria" required>
+        <option value="">Categoría</option>
+        <option>Tecnología</option>
+        <option>Papelería</option>
+      </select>
+      <button type="submit">Guardar</button>
     </form>
 
     <div class="filtros">
-      <input type="text" id="buscar" placeholder="Buscar por nombre...">
-      <select id="filtro">
+      <input id="buscar" placeholder="Buscar producto">
+      <select id="filtroCategoria">
         <option value="">Todas las categorías</option>
+        <option>Tecnología</option>
+        <option>Papelería</option>
       </select>
     </div>
 
-    <div class="info">
-      <span>Valor del inventario: <strong>$<span id="total">0</span></strong></span>
-      <span id="alerta" class="alerta">Stock bajo detectado</span>
+    <div class="indicadores">
+      <p>Valor total: $<span id="valorTotal">0</span></p>
+      <p>Stock bajo: <span id="stockBajo">0</span></p>
     </div>
 
     <table>
@@ -39,10 +46,8 @@
           <th>Acciones</th>
         </tr>
       </thead>
-      <tbody id="tabla"></tbody>
+      <tbody id="tablaProductos"></tbody>
     </table>
   </div>
-
-  <script src="script.js"></script>
 </body>
 </html>

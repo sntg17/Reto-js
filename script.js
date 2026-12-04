@@ -167,5 +167,22 @@ selectFiltroCategoria.addEventListener("change", () => {
   mostrarProductos();
 });
 
+async function consultarUsuarios() {
+  try {
+    const respuesta = await fetch(
+      "https://jsonplaceholder.typicode.com/users"
+    );
+
+    if (!respuesta.ok) {
+      throw new Error("Respuesta HTTP no exitosa");
+    }
+
+    const usuarios = await respuesta.json();
+    console.log(usuarios);
+  } catch (error) {
+    console.error(error.message);
+  }
+}
+
 mostrarProductos();
-```[cite: 2]
+consultarUsuarios();

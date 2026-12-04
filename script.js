@@ -1,6 +1,5 @@
 let productos = [];
 let idEditando = null;
-
 try {
   const textoGuardado = localStorage.getItem("productos");
   const datos = JSON.parse(textoGuardado || "[]");
@@ -11,6 +10,7 @@ try {
   console.error("No fue posible leer los datos", error);
 }
 
+const contenedor = document.querySelector(".contenedor");
 const formulario = document.querySelector("#formulario");
 const inputNombre = document.querySelector("#nombre");
 const inputPrecio = document.querySelector("#precio");
@@ -134,15 +134,19 @@ formulario.addEventListener("submit", (evento) => {
     return;
   }
 
+  if (productos.some(p => p.nombre.toLowerCase() === nombre.toLowerCase() && p.id !== idEditando)) {
+    alert("El producto ya existe");
+    return;
+  }
+
   if (idEditando === null) {
-    const nuevoProducto = {
+    productos.push({
       id: Date.now(),
       nombre,
       precio,
       cantidad,
       categoria
-    };
-    productos.push(nuevoProducto);
+    });
   } else {
     const producto = productos.find(p => p.id === idEditando);
     if (producto) {
@@ -167,6 +171,17 @@ selectFiltroCategoria.addEventListener("change", () => {
   mostrarProductos();
 });
 
+const btnConUs = document.createElement("button");
+btnConUs.type = "button";
+btnConUs.textContent = "Consultar Usuarios";
+btnConUs.addEventListener("click", () => {
+  consultarUsuarios();
+});
+contenedor.appendChild(btnConUs);
+
+const listaUsuarios = document.createElement("ul");
+contenedor.appendChild(listaUsuarios);
+
 async function consultarUsuarios() {
   try {
     const respuesta = await fetch(
@@ -178,11 +193,15 @@ async function consultarUsuarios() {
     }
 
     const usuarios = await respuesta.json();
-    console.log(usuarios);
+    listaUsuarios.innerHTML = "";
+    usuarios.forEach(usuario => {
+      const item = document.createElement("li");
+      item.textContent = `${usuario.name} (${usuario.email})`;
+      listaUsuarios.appendChild(item);
+    });
   } catch (error) {
     console.error(error.message);
   }
 }
 
 mostrarProductos();
-consultarUsuarios();
